@@ -1,0 +1,173 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String          @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  
+  // Custom fields
+  role          String          @default("STUDENT") // "STUDENT", "COLLEGE_ADMIN", "SUPER_ADMIN"
+  skills        String?         // Stored as JSON string
+  bio           String?
+  collegeName   String?
+  year          Int?
+  
+  // Relations
+  collegeId     String?
+  college       College?        @relation(fields: [collegeId], references: [id])
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  registrations Registration[]
+  posts         Post[]
+  notifications Notification[]
+}
+
+model College {
+  id            String    @id @default(cuid())
+  name          String
+  fullName      String?
+  city          String
+  state         String?
+  website       String?
+  email         String?
+  isVerified    Boolean   @default(false)
+  autoApprove   Boolean   @default(false)
+  logo          String?
+  banner        String?
+  bio           String?
+  
+  // Relations
+  users         User[]
+  events        Event[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+ 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  @@id([provider, providerAccountId])
+}
+ 
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+ 
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+ 
+  @@id([identifier, token])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  date        DateTime
+  deadline    DateTime
+  location    String?
+  mode        String   @default("OFFLINE") // "OFFLINE", "ONLINE", "HYBRID"
+  url         String   // External link
+  source      String   // "UNSTOP", "DEVFOLIO", "LINKEDIN", "COLLEGE"
+  category    String   // "HACKATHON", "INTERNSHIP", "WORKSHOP", "FEST", "COMPETITION"
+  tags        String?  // Stored as JSON string
+  image       String?
+  status      String   @default("APPROVED") // "PENDING", "APPROVED", "REJECTED", "CLOSED"
+  prize       String?
+  stipend     String?
+  
+  // Relations
+  collegeId   String?
+  college     College? @relation(fields: [collegeId], references: [id])
+  registrations Registration[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Registration {
+  id        String   @id @default(cuid())
+  userId    String
+  eventId   String
+  status    String   @default("SAVED") // "SAVED", "APPLIED", "WON"
+  notes     String?
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, eventId])
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  userId    String
+  content   String
+  tone      String
+  platform  String   @default("LinkedIn")
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO") // "INFO", "DEADLINE", "MATCH", "COLLEGE", "SYSTEM"
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ScraperLog {
+  id        String   @id @default(cuid())
+  source    String
+  status    String
+  runAt     DateTime @default(now())
+  found     Int      @default(0)
+  added     Int      @default(0)
+  duplicates Int     @default(0)
+  error     String?
+}

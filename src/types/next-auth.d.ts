@@ -1,0 +1,34 @@
+import NextAuth, { DefaultSession } from "next-auth"
+
+declare module "next-auth" {
+    /**
+     * Returned by `useSession`, `getSession` and received as a prop on the `SessionProvider` React Context
+     */
+    interface Session {
+        user: {
+            /** The user's role. */
+            role: string
+            collegeName?: string | null
+            year?: number | null
+            collegeId?: string | null
+        } & DefaultSession["user"]
+    }
+
+    interface User {
+        role: string
+        collegeName?: string | null
+        year?: number | null
+        collegeId?: string | null
+    }
+}
+
+declare module "next-auth/jwt" {
+    /** Returned by the `jwt` callback and `getToken`, when using JWT sessions */
+    interface JWT {
+        /** OpenID ID Token */
+        role: string
+        collegeName?: string | null
+        year?: number | null
+        collegeId?: string | null
+    }
+}
